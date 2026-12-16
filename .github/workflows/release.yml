@@ -38,7 +38,7 @@ jobs:
             TAG="${INPUT_TAG}"
           fi
           echo "RELEASE_TAG=${TAG}" >> "$GITHUB_ENV"
-          ZIP_NAME="steam-price-peek-${TAG}.zip"
+          ZIP_NAME="steam-recent-history-price-${TAG}.zip"
           echo "ZIP_NAME=${ZIP_NAME}" >> "$GITHUB_ENV"
           cd extension
           zip -r "../${ZIP_NAME}" . -x "*.DS_Store"
@@ -48,5 +48,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "${RELEASE_TAG}" "${ZIP_NAME}" \
-            --title "Steam Price Peek ${RELEASE_TAG}" \
+            --title "Steam Recent History Price ${RELEASE_TAG}" \
             --generate-notes

@@ -6,7 +6,7 @@ importScripts("./price-utils.js");
 
   /**
    * 公共代理伺服器預設網址（由維護者部署 Cloudflare Worker 後填入）：
-   * 填入例如 "https://steam-price-peek-proxy.<你的子網域>.workers.dev" 後，
+   * 填入例如 "https://steam-recent-history-price-proxy.<你的子網域>.workers.dev" 後，
    * 下載插件的使用者即可「零設定」直接點擊價錢查詢！
    * 留空時，使用者可自行一鍵部署 Worker 或於設定頁填入自備 ITAD API Key。
    */

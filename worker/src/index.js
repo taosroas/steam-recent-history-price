@@ -389,7 +389,7 @@ export async function handleRequest(request, env = {}, ctx = null, deps = {}) {
     return jsonResponse(
       {
         ok: true,
-        service: "steam-price-peek-proxy",
+        service: "steam-recent-history-price-proxy",
         configured: Boolean(env && env.ITAD_API_KEY),
         cacheTtlSeconds
       },
@@ -455,7 +455,7 @@ export async function handleRequest(request, env = {}, ctx = null, deps = {}) {
   }
 
   // Deterministic normalized cache key ignoring arbitrary extra query parameters
-  const cacheUrl = new URL("https://cache.steam-price-peek.internal/api/price");
+  const cacheUrl = new URL("https://cache.steam-recent-history-price.internal/api/price");
   cacheUrl.searchParams.set("appId", appId);
   cacheUrl.searchParams.set("country", country);
   cacheUrl.searchParams.set("isBundle", isBundle ? "1" : "0");

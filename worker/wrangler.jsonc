@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "steam-price-peek-proxy",
+  "name": "steam-recent-history-price-proxy",
   "main": "src/index.js",
   "compatibility_date": "2026-12-16",
   "compatibility_flags": [

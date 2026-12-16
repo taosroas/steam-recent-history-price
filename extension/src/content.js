@@ -8,7 +8,7 @@
   const TRIGGER_ATTR = "data-spp-bound";
   const POPOVER_ID = "spp-popover";
   const DEPLOY_GUIDE_URL =
-    "https://github.com/taosroas/steam-price-peek#%E4%B8%80%E9%8D%B5%E9%83%A8%E7%BD%B2%E8%87%AA%E5%B7%B1%E7%9A%84-cloudflare-worker";
+    "https://github.com/taosroas/steam-recent-history-price#%E4%B8%80%E9%8D%B5%E9%83%A8%E7%BD%B2%E8%87%AA%E5%B7%B1%E7%9A%84-cloudflare-worker";
 
   let activeTrigger = null;
   let activeMeta = null;

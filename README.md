@@ -1,4 +1,4 @@
-# Steam 價錢歷史速覽 (Steam Price Peek)
+# Steam 價錢歷史速覽 (Steam Recent History Price)
 
 [繁體中文](#繁體中文) | [English](#english)
 
@@ -19,7 +19,7 @@
 
 ### 新手安裝教學（Chrome 瀏覽器）
 
-1. **下載壓縮檔**：前往右側 [**Releases 頁面**](https://github.com/taosroas/steam-price-peek/releases) 下載最新版的 `steam-price-peek-v*.zip` 並解壓縮。
+1. **下載壓縮檔**：前往右側 [**Releases 頁面**](https://github.com/taosroas/steam-recent-history-price/releases) 下載最新版的 `steam-recent-history-price-v*.zip` 並解壓縮。
    *(若尚未發佈 Release，可點頁面右上角綠色 **Code → Download ZIP** 解壓縮)*
 2. **開啟擴充功能管理頁**：在 Chrome 網址列輸入 `chrome://extensions/`，打開右上角的 **「開發人員模式」**。
 3. **載入擴充功能**：點擊左上角 **「載入未封裝項目」**，選擇解壓縮出來的資料夾。
@@ -32,7 +32,7 @@
 
 如果你想架設一個免費的專屬代理伺服器分享給朋友使用（Cloudflare Workers 免費版每日提供 10 萬次請求，並內建 6 小時邊緣快取）：
 
-[![Deploy to Cloudflare Workers](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/taosroas/steam-price-peek/tree/main/worker)
+[![Deploy to Cloudflare Workers](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/taosroas/steam-recent-history-price/tree/main/worker)
 
 1. 點擊上方 **Deploy to Cloudflare Workers** 按鈕，登入 Cloudflare 帳號並依網頁精靈完成部署。
 2. 前往 [IsThereAnyDeal Apps 頁面](https://isthereanydeal.com/apps/my/) 免費註冊一個 App 取得 `API Key`。
@@ -42,14 +42,14 @@
    > npx wrangler secret put ITAD_API_KEY
    > npx wrangler deploy
    > ```
-4. 複製產生的 `https://steam-price-peek-proxy.<你的子網域>.workers.dev` 網址，貼進擴充功能的 **「自訂 Cloudflare Worker」** 欄位（或直接分享給朋友使用）。
+4. 複製產生的 `https://steam-recent-history-price-proxy.<你的子網域>.workers.dev` 網址，貼進擴充功能的 **「自訂 Cloudflare Worker」** 欄位（或直接分享給朋友使用）。
 
 #### 讓所有下載者「完全零設定」的做法（維護者專用）
 
 1. 先依上方步驟部署好你的 Cloudflare Worker。
 2. 編輯 [`extension/src/background.js`](extension/src/background.js)，將頂端的 `DEFAULT_PROXY_URL` 填入你的 Worker 網址：
    ```js
-   const DEFAULT_PROXY_URL = "https://steam-price-peek-proxy.<你的子網域>.workers.dev";
+   const DEFAULT_PROXY_URL = "https://steam-recent-history-price-proxy.<你的子網域>.workers.dev";
    ```
 3. 推送版本 Tag（例如 `git tag v1.0.0 && git push --tags`），GitHub Actions 會自動打包零設定的 `.zip` 發佈到 Releases。
 
@@ -94,7 +94,7 @@ A lightweight Chrome Extension (Manifest V3) that turns Steam store page black p
 
 ### Installation Guide (Chrome)
 
-1. **Download**: Go to the [**Releases page**](https://github.com/taosroas/steam-price-peek/releases), download the latest `steam-price-peek-v*.zip`, and unzip it.
+1. **Download**: Go to the [**Releases page**](https://github.com/taosroas/steam-recent-history-price/releases), download the latest `steam-recent-history-price-v*.zip`, and unzip it.
    *(If no Release is published yet, click **Code → Download ZIP** and unzip it)*
 2. **Open Chrome Extensions**: Navigate to `chrome://extensions/` and turn on **Developer mode** in the top-right corner.
 3. **Load Extension**: Click **Load unpacked** in the top-left corner and select the extracted folder.
@@ -107,12 +107,12 @@ A lightweight Chrome Extension (Manifest V3) that turns Steam store page black p
 
 Host a free personal or shared proxy (Cloudflare Workers free tier includes 100,000 requests/day with 6-hour edge caching):
 
-[![Deploy to Cloudflare Workers](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/taosroas/steam-price-peek/tree/main/worker)
+[![Deploy to Cloudflare Workers](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/taosroas/steam-recent-history-price/tree/main/worker)
 
 1. Click **Deploy to Cloudflare Workers** above, sign in to Cloudflare, and follow the wizard.
 2. Register a free app on [IsThereAnyDeal Apps](https://isthereanydeal.com/apps/my/) to get an `API Key`.
 3. In your Cloudflare Worker dashboard, go to **Settings → Variables and Secrets** and add a **Secret** named `ITAD_API_KEY` with your key.
-4. Paste the deployed `https://steam-price-peek-proxy.<your-subdomain>.workers.dev` URL into the extension's **Custom Cloudflare Worker** setting (or share it with friends).
+4. Paste the deployed `https://steam-recent-history-price-proxy.<your-subdomain>.workers.dev` URL into the extension's **Custom Cloudflare Worker** setting (or share it with friends).
 
 ---
 

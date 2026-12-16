@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Steam 價錢歷史速覽",
-  "short_name": "Steam Price Peek",
+  "short_name": "Steam Recent History Price",
   "description": "在 Steam 商店頁面點擊黑色價錢區塊，即時展開查看 Steam 歷史新低與最近三次特價紀錄。",
   "version": "1.0.0",
   "permissions": [
