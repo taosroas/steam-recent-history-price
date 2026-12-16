@@ -22,8 +22,8 @@
 1. **下載壓縮檔**：前往右側 [**Releases 頁面**](https://github.com/taosroas/steam-recent-history-price/releases) 下載最新版的 `steam-recent-history-price-v*.zip` 並解壓縮。
    *(若尚未發佈 Release，可點頁面右上角綠色 **Code → Download ZIP** 解壓縮)*
 2. **開啟擴充功能管理頁**：在 Chrome 網址列輸入 `chrome://extensions/`，打開右上角的 **「開發人員模式」**。
-3. **載入擴充功能**：點擊左上角 **「載入未封裝項目」**，選擇解壓縮出來的資料夾。
-   *(注意：如果是透過 **Code → Download ZIP** 下載原始碼，請選擇裡面的 `extension` 子資料夾)*
+3. **載入擴充功能**：點擊左上角 **「載入未封裝項目」**，選擇解壓縮出來的資料夾（例如 `C:\Users\Downloads\steam-recent-history-price-v1.0.0`）。
+   *(注意：如果是透過 **Code → Download ZIP** 下載原始碼，請選擇裡面的 `extension` 子資料夾，例如 `C:\Users\Downloads\steam-recent-history-price-main\extension`)*
 4. **開始使用**：打開任意 Steam 商品頁（例如 [Noita](https://store.steampowered.com/app/881100/Noita/)），直接點擊黑色的價錢區塊即可展開價格歷史！
 
 ---
@@ -97,8 +97,8 @@ A lightweight Chrome Extension (Manifest V3) that turns Steam store page black p
 1. **Download**: Go to the [**Releases page**](https://github.com/taosroas/steam-recent-history-price/releases), download the latest `steam-recent-history-price-v*.zip`, and unzip it.
    *(If no Release is published yet, click **Code → Download ZIP** and unzip it)*
 2. **Open Chrome Extensions**: Navigate to `chrome://extensions/` and turn on **Developer mode** in the top-right corner.
-3. **Load Extension**: Click **Load unpacked** in the top-left corner and select the extracted folder.
-   *(Note: If you downloaded the source via **Code → Download ZIP**, select the `extension` subfolder inside it)*
+3. **Load Extension**: Click **Load unpacked** in the top-left corner and select the extracted folder (e.g. `C:\Users\Downloads\steam-recent-history-price-v1.0.0`).
+   *(Note: If you downloaded the source via **Code → Download ZIP**, select the `extension` subfolder inside it, e.g. `C:\Users\Downloads\steam-recent-history-price-main\extension`)*
 4. **Start Using**: Open any Steam store game page (e.g. [Noita](https://store.steampowered.com/app/881100/Noita/)) and click the black price box to peek at its price history!
 
 ---
