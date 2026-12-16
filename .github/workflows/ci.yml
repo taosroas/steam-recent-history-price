@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Syntax check JavaScript files
+        run: |
+          node --check extension/src/price-utils.js
+          node --check extension/src/background.js
+          node --check extension/src/content.js
+          node --check extension/src/popup.js
+          node --check worker/src/index.js
+
+      - name: Validate manifest and icons
+        run: |
+          node -e '
+            const fs = require("fs");
+            const path = require("path");
+            const m = JSON.parse(fs.readFileSync("extension/manifest.json", "utf8"));
+            const files = [
+              m.background.service_worker,
+              m.action.default_popup,
+              ...Object.values(m.icons),
+              ...Object.values(m.action.default_icon),
+              ...m.content_scripts.flatMap(c => [...(c.js || []), ...(c.css || [])])
+            ];
+            for (const f of files) {
+              const p = path.join("extension", f);
+              if (!fs.existsSync(p)) throw new Error("Missing: " + p);
+            }
+            for (const i of Object.values(m.icons)) {
+              const b = fs.readFileSync(path.join("extension", i));
+              if (b[0] !== 0x89 || b[1] !== 0x50 || b[2] !== 0x4e || b[3] !== 0x47) {
+                throw new Error("Bad PNG: " + i);
+              }
+            }
+            console.log("Extension manifest and icons OK:", files.length);
+          '
+
+      - name: Run unit tests
+        run: node --test tests/price-utils.test.js tests/worker.test.js

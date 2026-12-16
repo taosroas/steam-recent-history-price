@@ -1,0 +1,439 @@
+/* Steam 價錢歷史速覽 - Store Page Trigger & Popover */
+
+.spp-price-trigger {
+  cursor: pointer !important;
+  position: relative;
+  transition: box-shadow 0.15s ease, background-color 0.15s ease;
+  user-select: none;
+}
+
+.spp-price-trigger:hover,
+.spp-price-trigger:focus-visible {
+  box-shadow: inset 0 0 0 1px #66c0f4;
+  outline: none;
+}
+
+.spp-price-trigger.spp-open {
+  box-shadow: inset 0 0 0 1px #66c0f4;
+}
+
+.spp-caret {
+  display: inline-block;
+  margin-left: 6px;
+  font-size: 11px;
+  line-height: 1;
+  color: #66c0f4;
+  vertical-align: middle;
+  transition: transform 0.15s ease;
+}
+
+.spp-price-trigger.spp-open .spp-caret {
+  transform: rotate(180deg);
+}
+
+/* Portal Popover attached to document.body */
+.spp-popover {
+  position: absolute;
+  z-index: 99999;
+  width: 350px;
+  max-width: calc(100vw - 24px);
+  background: linear-gradient(180deg, #1f2e40 0%, #171a21 100%);
+  border: 1px solid #3a526d;
+  border-radius: 4px;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(102, 192, 244, 0.15);
+  color: #c7d5e0;
+  font-family: "Motiva Sans", Arial, Helvetica, "Microsoft JhengHei", sans-serif;
+  font-size: 13px;
+  line-height: 1.45;
+  padding: 12px 14px;
+  box-sizing: border-box;
+}
+
+.spp-popover[hidden] {
+  display: none !important;
+}
+
+.spp-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 8px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid rgba(102, 192, 244, 0.18);
+}
+
+.spp-title-wrap {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.spp-title {
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+}
+
+.spp-badge {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 2px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.spp-badge-currency {
+  background: rgba(102, 192, 244, 0.15);
+  color: #66c0f4;
+  border: 1px solid rgba(102, 192, 244, 0.35);
+}
+
+.spp-icon-btn {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 3px;
+  color: #c7d5e0;
+  cursor: pointer;
+  font-size: 13px;
+  line-height: 1;
+  padding: 4px 7px;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.spp-icon-btn:hover {
+  background: rgba(102, 192, 244, 0.22);
+  color: #ffffff;
+}
+
+.spp-note {
+  background: rgba(102, 192, 244, 0.1);
+  border-left: 2px solid #66c0f4;
+  color: #b8d8eb;
+  font-size: 11.5px;
+  padding: 5px 8px;
+  margin-bottom: 10px;
+  border-radius: 0 2px 2px 0;
+}
+
+.spp-section {
+  margin-bottom: 10px;
+}
+
+.spp-section-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: #8f98a0;
+  margin-bottom: 5px;
+}
+
+.spp-low-card {
+  background: rgba(0, 0, 0, 0.34);
+  border: 1px solid rgba(164, 208, 7, 0.28);
+  border-radius: 3px;
+  padding: 8px 10px;
+}
+
+.spp-low-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.spp-low-price {
+  font-size: 17px;
+  font-weight: 700;
+  color: #a4d007;
+}
+
+.spp-low-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 4px;
+  font-size: 11.5px;
+  color: #8f98a0;
+}
+
+.spp-discount-pill {
+  display: inline-block;
+  background: #4c6b22;
+  color: #beee11;
+  font-weight: 700;
+  font-size: 12px;
+  padding: 2px 6px;
+  border-radius: 2px;
+}
+
+.spp-pill-sm {
+  font-size: 11px;
+  padding: 1px 5px;
+}
+
+.spp-tag-match {
+  color: #beee11;
+  background: rgba(76, 107, 34, 0.45);
+  border: 1px solid rgba(164, 208, 7, 0.35);
+  border-radius: 2px;
+  padding: 0 5px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.spp-sales-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  background: rgba(0, 0, 0, 0.25);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 3px;
+}
+
+.spp-sale-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.spp-sale-row:last-child {
+  border-bottom: none;
+}
+
+.spp-sale-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #acb2b8;
+  font-size: 12px;
+}
+
+.spp-sale-right {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.spp-sale-price {
+  color: #ffffff;
+  font-weight: 600;
+  font-size: 12.5px;
+}
+
+.spp-tag-current {
+  background: rgba(102, 192, 244, 0.18);
+  color: #66c0f4;
+  border: 1px solid rgba(102, 192, 244, 0.4);
+  border-radius: 2px;
+  font-size: 10.5px;
+  padding: 0 4px;
+  font-weight: 600;
+}
+
+.spp-empty {
+  background: rgba(0, 0, 0, 0.22);
+  border: 1px dashed rgba(255, 255, 255, 0.12);
+  border-radius: 3px;
+  color: #8f98a0;
+  font-size: 12px;
+  padding: 8px 10px;
+  text-align: center;
+}
+
+.spp-state-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 6px;
+  text-align: center;
+}
+
+.spp-spinner {
+  width: 22px;
+  height: 22px;
+  border: 2.5px solid rgba(102, 192, 244, 0.25);
+  border-top-color: #66c0f4;
+  border-radius: 50%;
+  animation: spp-spin 0.75s linear infinite;
+}
+
+@keyframes spp-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.spp-state-text {
+  color: #acb2b8;
+  font-size: 12px;
+}
+
+.spp-setup {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.spp-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.spp-tab {
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid rgba(102, 192, 244, 0.22);
+  border-radius: 3px;
+  color: #8f98a0;
+  cursor: pointer;
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 6px 6px;
+  text-align: center;
+  transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+}
+
+.spp-tab:hover {
+  color: #ffffff;
+  border-color: rgba(102, 192, 244, 0.45);
+}
+
+.spp-tab.spp-tab-active {
+  background: rgba(102, 192, 244, 0.18);
+  border-color: #66c0f4;
+  color: #ffffff;
+}
+
+.spp-tab-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.spp-setup-desc {
+  margin: 0;
+  color: #c7d5e0;
+  font-size: 12px;
+}
+
+.spp-setup-links {
+  font-size: 12px;
+}
+
+.spp-setup-row {
+  display: flex;
+  gap: 6px;
+}
+
+.spp-input {
+  flex: 1;
+  min-width: 0;
+  background: #10161e;
+  border: 1px solid #3a526d;
+  border-radius: 3px;
+  color: #ffffff;
+  font-size: 12px;
+  padding: 6px 8px;
+  outline: none;
+}
+
+.spp-input:focus {
+  border-color: #66c0f4;
+}
+
+.spp-btn-primary {
+  background: linear-gradient(90deg, #75b022 0%, #588a1b 100%);
+  border: none;
+  border-radius: 3px;
+  color: #d2efa9;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 6px 10px;
+  white-space: nowrap;
+}
+
+.spp-btn-primary:hover:not(:disabled) {
+  filter: brightness(1.1);
+  color: #ffffff;
+}
+
+.spp-btn-primary:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.spp-btn-secondary {
+  background: rgba(102, 192, 244, 0.16);
+  border: 1px solid rgba(102, 192, 244, 0.4);
+  border-radius: 3px;
+  color: #66c0f4;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 5px 12px;
+}
+
+.spp-btn-secondary:hover {
+  background: rgba(102, 192, 244, 0.28);
+  color: #ffffff;
+}
+
+.spp-alert-error {
+  width: 100%;
+  box-sizing: border-box;
+  background: rgba(193, 62, 50, 0.2);
+  border: 1px solid rgba(224, 92, 78, 0.55);
+  border-radius: 3px;
+  color: #ffb8b0;
+  font-size: 12px;
+  padding: 7px 9px;
+  text-align: left;
+}
+
+.spp-inline-status {
+  font-size: 11.5px;
+  min-height: 16px;
+}
+
+.spp-text-error {
+  color: #ff8e82;
+}
+
+.spp-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 8px;
+  margin-top: 6px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 11px;
+  color: #7c8791;
+}
+
+.spp-footer-links {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.spp-link {
+  color: #66c0f4 !important;
+  text-decoration: none !important;
+  font-weight: 600;
+}
+
+.spp-link:hover {
+  text-decoration: underline !important;
+  color: #93d3f8 !important;
+}

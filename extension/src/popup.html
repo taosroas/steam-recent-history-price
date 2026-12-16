@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Steam 價錢歷史速覽設定</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div class="popup-container">
+    <header class="popup-header">
+      <img src="../icons/icon48.png" alt="Logo" class="popup-logo" />
+      <div>
+        <h1>Steam 價錢歷史速覽</h1>
+        <p class="subtitle">點擊 Steam 黑色價錢查看史低與近 3 次特價</p>
+      </div>
+    </header>
+
+    <section class="card">
+      <label class="label" for="modeSelect">連線模式</label>
+      <select id="modeSelect" class="select">
+        <option value="public">公共代理伺服器（免設定，開箱即用）</option>
+        <option value="proxy">自訂 Cloudflare Worker（一鍵部署）</option>
+        <option value="direct">直連 IsThereAnyDeal API Key</option>
+      </select>
+
+      <!-- Mode 1: Public Proxy -->
+      <div id="publicPanel" class="mode-panel" hidden>
+        <div id="publicInfoBox" class="info-box"></div>
+        <div class="btn-row">
+          <button id="savePublicBtn" type="button" class="btn-primary">套用此模式</button>
+          <button id="testPublicBtn" type="button" class="btn-secondary">測試連線</button>
+        </div>
+      </div>
+
+      <!-- Mode 2: Custom Worker Proxy -->
+      <div id="proxyPanel" class="mode-panel" hidden>
+        <label class="sub-label" for="proxyUrlInput">Worker 代理網址</label>
+        <input
+          id="proxyUrlInput"
+          type="url"
+          class="text-input"
+          placeholder="https://steam-price-peek-proxy.xxx.workers.dev"
+          autocomplete="off"
+        />
+        <div class="btn-row">
+          <button id="saveProxyBtn" type="button" class="btn-primary">儲存</button>
+          <button id="testProxyBtn" type="button" class="btn-secondary">測試連線</button>
+        </div>
+        <div class="guide">
+          <div class="guide-title">想自己架免費代理給朋友一鍵使用？</div>
+          <ol>
+            <li>點此 <a href="https://deploy.workers.cloudflare.com/?url=https://github.com/taosroas/steam-price-peek/tree/main/worker" target="_blank" rel="noopener noreferrer">Deploy to Cloudflare Workers ↗</a> 一鍵部署</li>
+            <li>在 Cloudflare 填入你的免費 ITAD API Key（Secret）</li>
+            <li>把產生的 <code>*.workers.dev</code> 網址貼回上方即可</li>
+          </ol>
+        </div>
+      </div>
+
+      <!-- Mode 3: Direct ITAD API Key -->
+      <div id="directPanel" class="mode-panel" hidden>
+        <label class="sub-label" for="apiKeyInput">IsThereAnyDeal API Key（免費）</label>
+        <div class="input-group">
+          <input
+            id="apiKeyInput"
+            type="password"
+            placeholder="貼上你的 ITAD API Key…"
+            autocomplete="off"
+          />
+          <button id="toggleVisBtn" type="button" class="btn-icon" title="顯示/隱藏金鑰">👁</button>
+        </div>
+        <div class="btn-row">
+          <button id="saveDirectBtn" type="button" class="btn-primary">儲存</button>
+          <button id="testDirectBtn" type="button" class="btn-secondary">測試連線</button>
+        </div>
+        <div class="guide">
+          <div class="guide-title">如何取得免費 API Key（約 1 分鐘）：</div>
+          <ol>
+            <li>前往 <a href="https://isthereanydeal.com/apps/my/" target="_blank" rel="noopener noreferrer">ITAD Apps 頁面 ↗</a> 並免費登入帳號</li>
+            <li>點擊 <strong>Register App</strong> 建立一個應用程式名稱</li>
+            <li>複製產生的 <strong>API Key</strong> 貼回上方並儲存</li>
+          </ol>
+        </div>
+      </div>
+
+      <div id="statusMsg" class="status-msg" role="status" aria-live="polite"></div>
+    </section>
+
+    <section class="card">
+      <label class="label" for="countrySelect">查詢地區 / 幣別偏好</label>
+      <select id="countrySelect" class="select">
+        <option value="AUTO">AUTO — 自動偵測 Steam 頁面幣別（預設）</option>
+        <option value="US">US — 美金 (USD)</option>
+        <option value="TW">TW — 新台幣 (TWD，無資料時自動退回 USD)</option>
+        <option value="HK">HK — 港幣 (HKD，無資料時自動退回 USD)</option>
+        <option value="JP">JP — 日圓 (JPY)</option>
+        <option value="CN">CN — 人民幣 (CNY)</option>
+        <option value="DE">EU — 歐元 (EUR)</option>
+        <option value="GB">GB — 英鎊 (GBP)</option>
+        <option value="CA">CA — 加幣 (CAD)</option>
+        <option value="AU">AU — 澳幣 (AUD)</option>
+        <option value="KR">KR — 韓元 (KRW)</option>
+        <option value="SG">SG — 新加坡幣 (SGD)</option>
+      </select>
+    </section>
+
+    <footer class="popup-footer">
+      <button id="clearCacheBtn" type="button" class="btn-ghost">清除快取</button>
+      <button id="openDemoBtn" type="button" class="btn-ghost-accent">開啟 Steam 範例頁 (Noita) ↗</button>
+    </footer>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
