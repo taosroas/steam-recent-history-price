@@ -10,21 +10,24 @@
 
 ### 功能亮點
 
-* **乾淨不佔版面**：不修改原頁面排版，只在你點擊黑色價錢框（原價或特價框皆可）時才展開懸浮面板；再點一次、點空白處或按 `Esc` 立即收合。
-* **歷史新低 + 最近 3 次特價**：顯示 Steam 商店的史低價錢、折扣幅度與達成日期（若目前價錢即為史低會特別標示 `✨ 目前即史低`），並自動將連續特價區間合併整理出近三次特價紀錄。
-* **自動偵測頁面幣別**：依據 Steam 頁面自動判斷 `USD`、`TWD`、`HKD`、`JPY` 等幣別；若區域資料庫無紀錄會自動退回 `USD` 並註明。
+* **乾淨不佔版面**：在你點擊黑色價錢框（原價或特價框皆可）時才展開價錢；點空白處即可收合。
+* **歷史新低 + 最近 3 次特價**：顯示 Steam 商店的史低價錢、折扣幅度與達成日期（若目前價錢即為史低會特別標示 `✨ 目前即史低`）。
+* **自動偵測頁面幣別**：依據 Steam 頁面自動判斷 `USD`、`TWD`、`HKD`、`JPY` 等幣別。
 * **三種連線模式**：支援預設公共代理（免設定開箱即用）、自訂 Cloudflare Worker（一鍵部署），以及直連 IsThereAnyDeal API Key。
 
 ---
 
 ### 新手安裝教學（Chrome 瀏覽器）
 
-1. **下載壓縮檔**：前往右側 [**Releases 頁面**](https://github.com/taosroas/steam-recent-history-price/releases) 下載最新版的 `steam-recent-history-price-v*.zip` 並解壓縮。
+1. **下載壓縮檔**：
+   前往右側 [**Releases 頁面**](https://github.com/taosroas/steam-recent-history-price/releases) 下載最新版的 `steam-recent-history-price-v*.zip` 並解壓縮。
    *(若尚未發佈 Release，可點頁面右上角綠色 **Code → Download ZIP** 解壓縮)*
-2. **開啟擴充功能管理頁**：在 Chrome 網址列輸入 `chrome://extensions/`，打開右上角的 **「開發人員模式」**。
-3. **載入擴充功能**：點擊左上角 **「載入未封裝項目」**，選擇解壓縮出來的資料夾（例如 `C:\Users\Downloads\steam-recent-history-price-v1.0.0`）。
+2. **開啟擴充功能管理頁**：
+   在 Chrome 網址列輸入 `chrome://extensions/`，打開右上角的 **「開發人員模式」**。
+   **載入擴充功能**：點擊左上角 **「載入未封裝項目」**，選擇解壓縮出來的資料夾（例如 `C:\Users\Downloads\steam-recent-history-price-v1.0.0`）。
    *(注意：如果是透過 **Code → Download ZIP** 下載原始碼，請選擇裡面的 `extension` 子資料夾，例如 `C:\Users\Downloads\steam-recent-history-price-main\extension`)*
-4. **開始使用**：打開任意 Steam 商品頁（例如 [Noita](https://store.steampowered.com/app/881100/Noita/)），直接點擊黑色的價錢區塊即可展開價格歷史！
+3. **開始使用**：
+   打開任意 Steam 商品頁，直接點擊黑色的價錢區塊即可展開價格歷史！
 
 ---
 
@@ -85,21 +88,24 @@ A lightweight Chrome Extension (Manifest V3) that turns Steam store page black p
 
 ### Features
 
-* **Clean & Non-intrusive**: Keeps the Steam store layout untouched; click any black price box (regular or discounted) to expand the popover, and click again, click outside, or press `Esc` to collapse.
-* **Historical Low + Last 3 Sales**: Displays Steam's all-time lowest price, discount percentage, and date (highlights `✨ 目前即史低` when the current price matches the historical low), plus the last 3 merged sale events.
-* **Auto Currency Detection**: Automatically detects `USD`, `TWD`, `HKD`, `JPY`, etc. from the Steam page, with automatic `USD` fallback when a regional feed is unavailable.
-* **Three Connection Modes**: Built-in public proxy (zero-config when configured by maintainer), custom Cloudflare Worker (one-click deploy), or direct IsThereAnyDeal API Key.
+* **Clean & Non-intrusive**: Expands price history only when you click the black price box (regular or discounted); click outside to collapse.
+* **Historical Low + Last 3 Sales**: Displays Steam's all-time lowest price, discount percentage, and date (highlights `✨ 目前即史低` when the current price matches the historical low).
+* **Auto Currency Detection**: Automatically detects `USD`, `TWD`, `HKD`, `JPY`, and other currencies from the Steam page.
+* **Three Connection Modes**: Supports the built-in public proxy (zero-config out of the box), a custom Cloudflare Worker (one-click deploy), and a direct IsThereAnyDeal API Key.
 
 ---
 
 ### Installation Guide (Chrome)
 
-1. **Download**: Go to the [**Releases page**](https://github.com/taosroas/steam-recent-history-price/releases), download the latest `steam-recent-history-price-v*.zip`, and unzip it.
+1. **Download the ZIP**:
+   Go to the [**Releases page**](https://github.com/taosroas/steam-recent-history-price/releases), download the latest `steam-recent-history-price-v*.zip`, and unzip it.
    *(If no Release is published yet, click **Code → Download ZIP** and unzip it)*
-2. **Open Chrome Extensions**: Navigate to `chrome://extensions/` and turn on **Developer mode** in the top-right corner.
-3. **Load Extension**: Click **Load unpacked** in the top-left corner and select the extracted folder (e.g. `C:\Users\Downloads\steam-recent-history-price-v1.0.0`).
+2. **Open Chrome Extensions**:
+   Navigate to `chrome://extensions/` and turn on **Developer mode** in the top-right corner.
+   **Load Extension**: Click **Load unpacked** in the top-left corner and select the extracted folder (e.g. `C:\Users\Downloads\steam-recent-history-price-v1.0.0`).
    *(Note: If you downloaded the source via **Code → Download ZIP**, select the `extension` subfolder inside it, e.g. `C:\Users\Downloads\steam-recent-history-price-main\extension`)*
-4. **Start Using**: Open any Steam store game page (e.g. [Noita](https://store.steampowered.com/app/881100/Noita/)) and click the black price box to peek at its price history!
+3. **Start Using**:
+   Open any Steam store game page and click the black price box to view its price history!
 
 ---
 
