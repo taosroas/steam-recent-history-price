@@ -1,5 +1,5 @@
-/* global importScripts, chrome, SteamPricePeekUtils */
-importScripts("./price-utils.js");
+/* global importScripts, chrome, SteamPricePeekUtils, SteamPricePeekI18n */
+importScripts("./price-utils.js", "./i18n.js");
 
 (function () {
   "use strict";
@@ -18,6 +18,7 @@ importScripts("./price-utils.js");
   const MAX_CACHE_ENTRIES = 100;
   const HISTORY_SINCE = "2012-01-01T00:00:00Z";
   const STEAM_SHOP_ID = SteamPricePeekUtils.STEAM_SHOP_ID;
+  const I18n = SteamPricePeekI18n;
 
   function storageGet(area, keys) {
     return new Promise((resolve) => {
@@ -41,12 +42,22 @@ importScripts("./price-utils.js");
     return DEFAULT_PROXY_URL ? "public" : "proxy";
   }
 
+  function normalizeLanguageOverride(val) {
+    if (typeof val !== "string") return "auto";
+    const trimmed = val.trim();
+    if (I18n.SUPPORTED_LOCALES.includes(trimmed)) {
+      return trimmed;
+    }
+    return "auto";
+  }
+
   async function getSettings() {
     const res = await storageGet(chrome.storage.sync, [
       "connectionMode",
       "proxyUrl",
       "apiKey",
-      "countryOverride"
+      "countryOverride",
+      "languageOverride"
     ]);
     const apiKey = typeof res.apiKey === "string" ? res.apiKey.trim() : "";
     const proxyUrl = SteamPricePeekUtils.normalizeProxyUrl(res.proxyUrl || "");
@@ -54,6 +65,8 @@ importScripts("./price-utils.js");
       typeof res.countryOverride === "string" && res.countryOverride.trim()
         ? res.countryOverride.trim().toUpperCase()
         : "AUTO";
+    const languageOverride = normalizeLanguageOverride(res.languageOverride);
+    const locale = I18n.resolveLocale(languageOverride);
     const connectionMode = resolveDefaultMode(res.connectionMode, proxyUrl, apiKey);
 
     return {
@@ -61,12 +74,22 @@ importScripts("./price-utils.js");
       proxyUrl,
       apiKey,
       countryOverride,
+      languageOverride,
+      locale,
       defaultProxyUrl: DEFAULT_PROXY_URL
     };
   }
 
   async function saveSettings(payload) {
+    const currentBefore = await getSettings();
+    let locale = currentBefore.locale;
     const updates = {};
+
+    if (typeof payload.languageOverride === "string") {
+      const normalizedLang = normalizeLanguageOverride(payload.languageOverride);
+      updates.languageOverride = normalizedLang;
+      locale = I18n.resolveLocale(normalizedLang);
+    }
 
     if (typeof payload.connectionMode === "string") {
       const m = payload.connectionMode.trim().toLowerCase();
@@ -84,7 +107,7 @@ importScripts("./price-utils.js");
         if (!normalized) {
           return {
             ok: false,
-            message: "代理伺服器網址格式不正確，請輸入有效的 https:// 網址。"
+            message: I18n.t(locale, "errInvalidProxyUrlFormat")
           };
         }
         updates.proxyUrl = normalized;
@@ -161,34 +184,56 @@ importScripts("./price-utils.js");
     return { ok: resp.ok, status: resp.status, json, text };
   }
 
-  function mapHttpError(status) {
+  function mapHttpError(status, locale) {
     if (status === 401 || status === 403) {
       return {
         ok: false,
         code: "INVALID_API_KEY",
-        message: "ITAD API Key 無效或已過期，請重新檢查設定。"
+        message: I18n.t(locale, "errInvalidApiKey")
       };
     }
     if (status === 429) {
       return {
         ok: false,
         code: "RATE_LIMITED",
-        message: "請求過於頻繁（429），請稍候幾秒再試。"
+        message: I18n.t(locale, "errRateLimited")
       };
     }
     return {
       ok: false,
       code: "API_ERROR",
-      message: `ITAD 伺服器回應錯誤（HTTP ${status}）。`
+      message: I18n.t(locale, "errApiHttp", { status })
     };
   }
 
-  async function lookupGame(apiKey, { appId, editionTitle, isBundle }) {
+  function mapProxyErrorMessage(code, status, fallbackMessage, locale) {
+    switch (code) {
+      case "RATE_LIMITED":
+        return I18n.t(locale, "errRateLimited");
+      case "PROXY_NOT_CONFIGURED":
+        return I18n.t(locale, "errProxyNotConfigured");
+      case "NOT_FOUND":
+        return I18n.t(locale, "errNotFound");
+      case "UPSTREAM_AUTH_ERROR":
+        return I18n.t(locale, "errUpstreamAuth");
+      case "UPSTREAM_ERROR":
+        return I18n.t(locale, "errUpstream");
+      case "UPSTREAM_NETWORK_ERROR":
+        return I18n.t(locale, "errUpstreamNetwork");
+      default:
+        if (status) {
+          return I18n.t(locale, "errProxyHttp", { status });
+        }
+        return fallbackMessage || I18n.t(locale, "errProxyBadJson");
+    }
+  }
+
+  async function lookupGame(apiKey, { appId, editionTitle, isBundle }, locale) {
     if (isBundle && editionTitle) {
       const titleUrl = `${ITAD_BASE}/games/lookup/v1?key=${encodeURIComponent(apiKey)}&title=${encodeURIComponent(editionTitle)}`;
       const titleRes = await fetchJson(titleUrl);
       if (!titleRes.ok) {
-        return { error: mapHttpError(titleRes.status) };
+        return { error: mapHttpError(titleRes.status, locale) };
       }
       if (titleRes.json && titleRes.json.found && titleRes.json.game && titleRes.json.game.id) {
         return {
@@ -203,7 +248,7 @@ importScripts("./price-utils.js");
         error: {
           ok: false,
           code: "NOT_FOUND",
-          message: "無法辨識此 Steam 商品的 AppID。"
+          message: I18n.t(locale, "errNoAppId")
         }
       };
     }
@@ -211,14 +256,14 @@ importScripts("./price-utils.js");
     const appUrl = `${ITAD_BASE}/games/lookup/v1?key=${encodeURIComponent(apiKey)}&appid=${encodeURIComponent(appId)}`;
     const appRes = await fetchJson(appUrl);
     if (!appRes.ok) {
-      return { error: mapHttpError(appRes.status) };
+      return { error: mapHttpError(appRes.status, locale) };
     }
     if (!appRes.json || !appRes.json.found || !appRes.json.game || !appRes.json.game.id) {
       return {
         error: {
           ok: false,
           code: "NOT_FOUND",
-          message: "在 IsThereAnyDeal 找不到此遊戲的價格紀錄。"
+          message: I18n.t(locale, "errNotFound")
         }
       };
     }
@@ -259,8 +304,8 @@ importScripts("./price-utils.js");
     return hasLow || hasHistory;
   }
 
-  async function fetchViaDirectItad(apiKey, { appId, editionTitle, isBundle, detectedCurrency, targetCountry }) {
-    const lookup = await lookupGame(apiKey, { appId, editionTitle, isBundle });
+  async function fetchViaDirectItad(apiKey, { appId, editionTitle, isBundle, detectedCurrency, targetCountry }, locale) {
+    const lookup = await lookupGame(apiKey, { appId, editionTitle, isBundle }, locale);
     if (lookup.error) {
       return lookup.error;
     }
@@ -277,7 +322,7 @@ importScripts("./price-utils.js");
 
     for (const res of [storelowRes, historyRes]) {
       if (!res.ok && (res.status === 401 || res.status === 403 || res.status === 429)) {
-        return mapHttpError(res.status);
+        return mapHttpError(res.status, locale);
       }
     }
 
@@ -287,7 +332,7 @@ importScripts("./price-utils.js");
       const usAttempt = await fetchLowAndHistory(apiKey, game.id, "US");
       for (const res of [usAttempt.storelowRes, usAttempt.historyRes]) {
         if (!res.ok && (res.status === 401 || res.status === 403 || res.status === 429)) {
-          return mapHttpError(res.status);
+          return mapHttpError(res.status, locale);
         }
       }
       if (hasAnyData(usAttempt.storelowRes, usAttempt.historyRes)) {
@@ -299,7 +344,7 @@ importScripts("./price-utils.js");
     }
 
     if (!storelowRes.ok && !historyRes.ok) {
-      return mapHttpError(historyRes.status || storelowRes.status);
+      return mapHttpError(historyRes.status || storelowRes.status, locale);
     }
 
     const storelowData = storelowRes.ok ? storelowRes.json : null;
@@ -341,7 +386,7 @@ importScripts("./price-utils.js");
     };
   }
 
-  async function fetchViaProxy(baseUrl, { appId, editionTitle, isBundle, detectedCurrency, targetCountry }) {
+  async function fetchViaProxy(baseUrl, { appId, editionTitle, isBundle, detectedCurrency, targetCountry }, locale) {
     const params = new URLSearchParams({
       appId,
       country: targetCountry,
@@ -359,7 +404,7 @@ importScripts("./price-utils.js");
       return {
         ok: false,
         code: "RATE_LIMITED",
-        message: (res.json && res.json.message) || "代理伺服器請求過於頻繁（429），請稍候再試。"
+        message: I18n.t(locale, "errRateLimited")
       };
     }
 
@@ -367,23 +412,25 @@ importScripts("./price-utils.js");
       return {
         ok: false,
         code: "PROXY_NOT_CONFIGURED",
-        message: (res.json && res.json.message) || "代理伺服器尚未設定 ITAD_API_KEY Secret。"
+        message: I18n.t(locale, "errProxyNotConfigured")
       };
     }
 
     if (!res.ok) {
+      const code = (res.json && res.json.code) || "PROXY_ERROR";
       return {
         ok: false,
-        code: (res.json && res.json.code) || "PROXY_ERROR",
-        message: (res.json && res.json.message) || `代理伺服器回應錯誤（HTTP ${res.status}）。`
+        code,
+        message: mapProxyErrorMessage(code, res.status, res.json && res.json.message, locale)
       };
     }
 
     if (!res.json || !res.json.ok) {
+      const code = (res.json && res.json.code) || "PROXY_ERROR";
       return {
         ok: false,
-        code: (res.json && res.json.code) || "PROXY_ERROR",
-        message: (res.json && res.json.message) || "代理伺服器回傳資料格式異常。"
+        code,
+        message: mapProxyErrorMessage(code, null, res.json && res.json.message, locale)
       };
     }
 
@@ -394,8 +441,9 @@ importScripts("./price-utils.js");
     };
   }
 
-  async function handleFetchPriceHistory(payload) {
+  async function handleFetchPriceHistory(payload, locale) {
     const settings = await getSettings();
+    const activeLocale = locale || settings.locale;
     const appId = payload && payload.appId ? String(payload.appId) : "";
     const editionTitle = payload && payload.editionTitle ? String(payload.editionTitle).trim() : "";
     const isBundle = Boolean(payload && payload.isBundle);
@@ -433,7 +481,7 @@ importScripts("./price-utils.js");
           ok: false,
           code: "NOT_CONFIGURED",
           defaultProxyAvailable: Boolean(DEFAULT_PROXY_URL),
-          message: "尚未設定連線方式（代理伺服器網址或 ITAD API Key）。"
+          message: I18n.t(activeLocale, "errNotConfigured")
         };
       }
     } else if (activeMode === "direct") {
@@ -442,7 +490,7 @@ importScripts("./price-utils.js");
           ok: false,
           code: "NOT_CONFIGURED",
           defaultProxyAvailable: Boolean(DEFAULT_PROXY_URL),
-          message: "尚未設定 IsThereAnyDeal API Key。"
+          message: I18n.t(activeLocale, "errNoApiKey")
         };
       }
     }
@@ -458,20 +506,16 @@ importScripts("./price-utils.js");
 
     const result =
       activeMode === "direct"
-        ? await fetchViaDirectItad(settings.apiKey, {
-            appId,
-            editionTitle,
-            isBundle,
-            detectedCurrency,
-            targetCountry
-          })
-        : await fetchViaProxy(activeProxyBase, {
-            appId,
-            editionTitle,
-            isBundle,
-            detectedCurrency,
-            targetCountry
-          });
+        ? await fetchViaDirectItad(
+            settings.apiKey,
+            { appId, editionTitle, isBundle, detectedCurrency, targetCountry },
+            activeLocale
+          )
+        : await fetchViaProxy(
+            activeProxyBase,
+            { appId, editionTitle, isBundle, detectedCurrency, targetCountry },
+            activeLocale
+          );
 
     if (result && result.ok) {
       await writeCacheEntry(cacheKey, result);
@@ -480,83 +524,84 @@ importScripts("./price-utils.js");
     return result;
   }
 
-  async function handleTestApiKey(apiKey) {
+  async function handleTestApiKey(apiKey, locale) {
     const key = typeof apiKey === "string" ? apiKey.trim() : "";
     if (!key) {
-      return { ok: false, message: "請先輸入 API Key。" };
+      return { ok: false, message: I18n.t(locale, "testEmptyKey") };
     }
     const url = `${ITAD_BASE}/games/lookup/v1?key=${encodeURIComponent(key)}&appid=881100`;
     const res = await fetchJson(url);
     if (res.status === 401 || res.status === 403) {
-      return { ok: false, message: "API Key 無效（HTTP " + res.status + "），請確認是否複製完整。" };
+      return { ok: false, message: I18n.t(locale, "testInvalidKeyHttp", { status: res.status }) };
     }
     if (res.status === 429) {
-      return { ok: false, message: "請求太頻繁（429），請稍後再測試。" };
+      return { ok: false, message: I18n.t(locale, "testRateLimited") };
     }
     if (!res.ok) {
-      return { ok: false, message: "連線測試失敗（HTTP " + res.status + "）。" };
+      return { ok: false, message: I18n.t(locale, "testApiHttpFail", { status: res.status }) };
     }
     return {
       ok: true,
-      message: "連線成功！已驗證可存取 IsThereAnyDeal API。"
+      message: I18n.t(locale, "testApiOk")
     };
   }
 
-  async function handleTestProxy(rawUrl) {
+  async function handleTestProxy(rawUrl, locale) {
     const normalized = SteamPricePeekUtils.normalizeProxyUrl(rawUrl);
     if (!normalized) {
-      return { ok: false, message: "代理伺服器網址格式不正確，請輸入有效的 https:// 網址。" };
+      return { ok: false, message: I18n.t(locale, "errInvalidProxyUrlFormat") };
     }
     const res = await fetchJson(`${normalized}/health`);
     if (!res.ok) {
       return {
         ok: false,
-        message: `無法連線至代理伺服器（HTTP ${res.status}）。`
+        message: I18n.t(locale, "testProxyConnectFail", { status: res.status })
       };
     }
     if (!res.json || !res.json.ok) {
       return {
         ok: false,
-        message: "此網址不是有效的 Steam 價錢歷史速覽代理伺服器。"
+        message: I18n.t(locale, "testProxyInvalidTarget")
       };
     }
     if (!res.json.configured) {
       return {
         ok: false,
-        message: "已連上 Worker，但尚未設定 ITAD_API_KEY Secret（請執行 wrangler secret put ITAD_API_KEY）。"
+        message: I18n.t(locale, "testProxyMissingSecret")
       };
     }
     return {
       ok: true,
       normalizedUrl: normalized,
-      message: "代理伺服器連線成功！已就緒可查詢價格。"
+      message: I18n.t(locale, "testProxyOk")
     };
   }
 
-  async function handleTestConnection(payload) {
+  async function handleTestConnection(payload, locale) {
     const mode = (payload && payload.connectionMode) || "direct";
     if (mode === "public") {
       if (!DEFAULT_PROXY_URL) {
-        return { ok: false, message: "此版本尚未內建公共代理網址，請改用自訂 Worker 或 ITAD API Key。" };
+        return { ok: false, message: I18n.t(locale, "testPublicNotBundled") };
       }
-      return handleTestProxy(DEFAULT_PROXY_URL);
+      return handleTestProxy(DEFAULT_PROXY_URL, locale);
     }
     if (mode === "proxy") {
-      return handleTestProxy(payload && payload.proxyUrl ? payload.proxyUrl : "");
+      return handleTestProxy(payload && payload.proxyUrl ? payload.proxyUrl : "", locale);
     }
-    return handleTestApiKey(payload && payload.apiKey ? payload.apiKey : "");
+    return handleTestApiKey(payload && payload.apiKey ? payload.apiKey : "", locale);
   }
 
   chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     (async () => {
+      const settings = await getSettings();
+      const locale = settings.locale;
       try {
         if (!message || typeof message.type !== "string") {
-          sendResponse({ ok: false, code: "BAD_REQUEST", message: "無效的訊息格式。" });
+          sendResponse({ ok: false, code: "BAD_REQUEST", message: I18n.t(locale, "errInvalidMsg") });
           return;
         }
         switch (message.type) {
           case "GET_SETTINGS": {
-            const settings = await getSettings();
             sendResponse({ ok: true, ...settings });
             break;
           }
@@ -566,12 +611,12 @@ importScripts("./price-utils.js");
             break;
           }
           case "TEST_CONNECTION": {
-            const testResult = await handleTestConnection(message.payload || {});
+            const testResult = await handleTestConnection(message.payload || {}, locale);
             sendResponse(testResult);
             break;
           }
           case "TEST_API_KEY": {
-            const testResult = await handleTestApiKey(message.payload && message.payload.apiKey);
+            const testResult = await handleTestApiKey(message.payload && message.payload.apiKey, locale);
             sendResponse(testResult);
             break;
           }
@@ -581,18 +626,20 @@ importScripts("./price-utils.js");
             break;
           }
           case "FETCH_PRICE_HISTORY": {
-            const data = await handleFetchPriceHistory(message.payload || {});
+            const data = await handleFetchPriceHistory(message.payload || {}, locale);
             sendResponse(data);
             break;
           }
           default:
-            sendResponse({ ok: false, code: "UNKNOWN_TYPE", message: "未知的操作類型。" });
+            sendResponse({ ok: false, code: "UNKNOWN_TYPE", message: I18n.t(locale, "errUnknownType") });
         }
       } catch (err) {
         sendResponse({
           ok: false,
           code: "NETWORK_ERROR",
-          message: "網路連線發生異常：" + (err && err.message ? err.message : String(err))
+          message: I18n.t(locale, "errNetwork", {
+            detail: err && err.message ? err.message : String(err)
+          })
         });
       }
     })();

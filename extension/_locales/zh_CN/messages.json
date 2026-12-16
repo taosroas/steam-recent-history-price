@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "Steam 价格历史速览"
+  },
+  "extShortName": {
+    "message": "Steam 价格历史速览"
+  },
+  "extDescription": {
+    "message": "在 Steam 商店页面点击黑色价格区块，即时展开查看 Steam 历史最低价与最近三次特卖记录。"
+  },
+  "actionTitle": {
+    "message": "Steam 价格历史速览设置"
+  }
+}

@@ -21,12 +21,13 @@ jobs:
       - name: Syntax check JavaScript files
         run: |
           node --check extension/src/price-utils.js
+          node --check extension/src/i18n.js
           node --check extension/src/background.js
           node --check extension/src/content.js
           node --check extension/src/popup.js
           node --check worker/src/index.js
 
-      - name: Validate manifest and icons
+      - name: Validate manifest, locales, and icons
         run: |
           node -e '
             const fs = require("fs");
@@ -49,8 +50,12 @@ jobs:
                 throw new Error("Bad PNG: " + i);
               }
             }
-            console.log("Extension manifest and icons OK:", files.length);
+            for (const loc of ["en", "zh_TW", "zh_CN"]) {
+              const lp = path.join("extension", "_locales", loc, "messages.json");
+              JSON.parse(fs.readFileSync(lp, "utf8"));
+            }
+            console.log("Extension manifest, locales, and icons OK:", files.length);
           '
 
       - name: Run unit tests
-        run: node --test tests/price-utils.test.js tests/worker.test.js
+        run: node --test tests/price-utils.test.js tests/worker.test.js tests/i18n.test.js

@@ -1,6 +1,8 @@
-/* global chrome */
+/* global chrome, SteamPricePeekI18n */
 (function () {
   "use strict";
+
+  const I18n = globalThis.SteamPricePeekI18n;
 
   const modeSelect = document.getElementById("modeSelect");
   const publicPanel = document.getElementById("publicPanel");
@@ -21,11 +23,17 @@
   const testDirectBtn = document.getElementById("testDirectBtn");
 
   const countrySelect = document.getElementById("countrySelect");
+  const languageSelect = document.getElementById("languageSelect");
   const clearCacheBtn = document.getElementById("clearCacheBtn");
   const openDemoBtn = document.getElementById("openDemoBtn");
   const statusMsg = document.getElementById("statusMsg");
 
   let defaultProxyUrl = "";
+  let currentLocale = I18n.resolveLocale("auto");
+
+  function t(key, params) {
+    return I18n.t(currentLocale, key, params);
+  }
 
   function setStatus(text, type) {
     statusMsg.textContent = text || "";
@@ -39,7 +47,7 @@
           resolve({ ok: false, message: chrome.runtime.lastError.message });
           return;
         }
-        resolve(resp || { ok: false, message: "未收到背景服務回應。" });
+        resolve(resp || { ok: false, message: t("errNoResponse") });
       });
     });
   }
@@ -54,19 +62,81 @@
   function renderPublicInfo() {
     if (defaultProxyUrl) {
       publicInfoBox.className = "info-box";
-      publicInfoBox.textContent = `已內建公共代理伺服器：${defaultProxyUrl}（免填任何金鑰即可使用）。`;
+      publicInfoBox.textContent = t("publicInfoConfigured", { url: defaultProxyUrl });
       savePublicBtn.disabled = false;
       testPublicBtn.disabled = false;
     } else {
       publicInfoBox.className = "info-box info-warn";
-      publicInfoBox.textContent =
-        "此版本尚未綁定預設公共代理網址。若你是開發者，可部署 Cloudflare Worker 後填入 background.js 的 DEFAULT_PROXY_URL；一般使用者請切換為「自訂 Cloudflare Worker」或「直連 ITAD API Key」。";
+      publicInfoBox.textContent = t("publicInfoMissing");
       savePublicBtn.disabled = false;
       testPublicBtn.disabled = true;
     }
   }
 
+  function setOptionText(selectEl, value, text) {
+    const opt = selectEl.querySelector(`option[value="${value}"]`);
+    if (opt) opt.textContent = text;
+  }
+
+  function applyTranslations(locale) {
+    currentLocale = I18n.resolveLocale(locale);
+    document.documentElement.lang =
+      currentLocale === "zh_TW" ? "zh-Hant" : currentLocale === "zh_CN" ? "zh-Hans" : "en";
+    document.title = t("popupDocTitle");
+
+    document.getElementById("popupTitle").textContent = t("popupTitle");
+    document.getElementById("popupSubtitle").textContent = t("popupSubtitle");
+    document.getElementById("modeLabel").textContent = t("modeLabel");
+
+    setOptionText(modeSelect, "public", t("modeOptPublic"));
+    setOptionText(modeSelect, "proxy", t("modeOptProxy"));
+    setOptionText(modeSelect, "direct", t("modeOptDirect"));
+
+    savePublicBtn.textContent = t("btnApplyMode");
+    testPublicBtn.textContent = t("btnTestConnection");
+
+    document.getElementById("proxyUrlLabel").textContent = t("proxyUrlLabel");
+    saveProxyBtn.textContent = t("btnSave");
+    testProxyBtn.textContent = t("btnTestConnection");
+    document.getElementById("proxyGuideTitle").textContent = t("proxyGuideTitle");
+    document.getElementById("proxyGuideStep1Prefix").textContent = t("proxyGuideStep1Prefix");
+    document.getElementById("proxyGuideStep1Link").textContent = t("proxyGuideStep1Link");
+    document.getElementById("proxyGuideStep1Suffix").textContent = t("proxyGuideStep1Suffix");
+    document.getElementById("proxyGuideStep2").textContent = t("proxyGuideStep2");
+    document.getElementById("proxyGuideStep3").textContent = t("proxyGuideStep3");
+
+    document.getElementById("apiKeyLabel").textContent = t("apiKeyLabel");
+    apiKeyInput.placeholder = t("directPlaceholder");
+    toggleVisBtn.title = t("toggleVisTitle");
+    saveDirectBtn.textContent = t("btnSave");
+    testDirectBtn.textContent = t("btnTestConnection");
+    document.getElementById("directGuideTitle").textContent = t("directGuideTitle");
+    document.getElementById("directGuideStep1Prefix").textContent = t("directGuideStep1Prefix");
+    document.getElementById("directGuideStep1Link").textContent = t("directGuideStep1Link");
+    document.getElementById("directGuideStep1Suffix").textContent = t("directGuideStep1Suffix");
+    document.getElementById("directGuideStep2").textContent = t("directGuideStep2");
+    document.getElementById("directGuideStep3").textContent = t("directGuideStep3");
+
+    document.getElementById("countryLabel").textContent = t("countryLabel");
+    const countryCodes = ["AUTO", "US", "TW", "HK", "JP", "CN", "DE", "GB", "CA", "AU", "KR", "SG"];
+    for (const code of countryCodes) {
+      setOptionText(countrySelect, code, t(`countryOpt${code}`));
+    }
+
+    document.getElementById("langLabel").textContent = t("langLabel");
+    setOptionText(languageSelect, "auto", t("langOptAuto"));
+    setOptionText(languageSelect, "en", t("langOptEn"));
+    setOptionText(languageSelect, "zh_TW", t("langOptZhTW"));
+    setOptionText(languageSelect, "zh_CN", t("langOptZhCN"));
+
+    clearCacheBtn.textContent = t("btnClearCache");
+    openDemoBtn.textContent = t("btnOpenDemo");
+
+    renderPublicInfo();
+  }
+
   async function init() {
+    applyTranslations("auto");
     const res = await sendMessage({ type: "GET_SETTINGS" });
     if (res && res.ok) {
       defaultProxyUrl = res.defaultProxyUrl || "";
@@ -74,8 +144,9 @@
       proxyUrlInput.value = res.proxyUrl || "";
       apiKeyInput.value = res.apiKey || "";
       countrySelect.value = res.countryOverride || "AUTO";
+      languageSelect.value = res.languageOverride || "auto";
+      applyTranslations(res.locale || res.languageOverride || "auto");
     }
-    renderPublicInfo();
     updateModePanels();
   }
 
@@ -90,7 +161,7 @@
 
   savePublicBtn.addEventListener("click", async () => {
     savePublicBtn.disabled = true;
-    setStatus("正在儲存…", "info");
+    setStatus(t("statusSaving"), "info");
     const res = await sendMessage({
       type: "SAVE_SETTINGS",
       payload: {
@@ -100,26 +171,29 @@
     });
     savePublicBtn.disabled = false;
     if (res && res.ok) {
-      setStatus("已切換為公共代理伺服器模式！", "ok");
+      setStatus(t("statusPublicSaved"), "ok");
     } else {
-      setStatus((res && res.message) || "儲存失敗。", "err");
+      setStatus((res && res.message) || t("statusSaveFailed"), "err");
     }
   });
 
   testPublicBtn.addEventListener("click", async () => {
     testPublicBtn.disabled = true;
-    setStatus("正在測試公共代理連線…", "info");
+    setStatus(t("statusTestingPublic"), "info");
     const res = await sendMessage({
       type: "TEST_CONNECTION",
       payload: { connectionMode: "public" }
     });
     testPublicBtn.disabled = false;
-    setStatus(res.message || (res.ok ? "連線成功！" : "連線失敗。"), res.ok ? "ok" : "err");
+    setStatus(
+      res.message || (res.ok ? t("testProxyOk") : t("statusTestFailed")),
+      res.ok ? "ok" : "err"
+    );
   });
 
   saveProxyBtn.addEventListener("click", async () => {
     saveProxyBtn.disabled = true;
-    setStatus("正在儲存…", "info");
+    setStatus(t("statusSaving"), "info");
     const res = await sendMessage({
       type: "SAVE_SETTINGS",
       payload: {
@@ -131,20 +205,20 @@
     saveProxyBtn.disabled = false;
     if (res && res.ok) {
       proxyUrlInput.value = res.proxyUrl || "";
-      setStatus("已儲存 Worker 代理設定！回到 Steam 商店頁即可使用。", "ok");
+      setStatus(t("statusProxySaved"), "ok");
     } else {
-      setStatus((res && res.message) || "儲存失敗。", "err");
+      setStatus((res && res.message) || t("statusSaveFailed"), "err");
     }
   });
 
   testProxyBtn.addEventListener("click", async () => {
     const raw = proxyUrlInput.value.trim();
     if (!raw) {
-      setStatus("請先輸入 Worker 網址再測試。", "err");
+      setStatus(t("statusEnterProxyFirst"), "err");
       return;
     }
     testProxyBtn.disabled = true;
-    setStatus("正在測試 Worker 代理連線…", "info");
+    setStatus(t("statusTestingProxy"), "info");
     const res = await sendMessage({
       type: "TEST_CONNECTION",
       payload: { connectionMode: "proxy", proxyUrl: raw }
@@ -160,15 +234,15 @@
         }
       });
       if (res.normalizedUrl) proxyUrlInput.value = res.normalizedUrl;
-      setStatus(res.message || "連線成功並已自動儲存！", "ok");
+      setStatus(res.message || t("statusTestSuccessSaved"), "ok");
     } else {
-      setStatus((res && res.message) || "連線測試失敗。", "err");
+      setStatus((res && res.message) || t("statusTestFailed"), "err");
     }
   });
 
   saveDirectBtn.addEventListener("click", async () => {
     saveDirectBtn.disabled = true;
-    setStatus("正在儲存…", "info");
+    setStatus(t("statusSaving"), "info");
     const res = await sendMessage({
       type: "SAVE_SETTINGS",
       payload: {
@@ -179,20 +253,20 @@
     });
     saveDirectBtn.disabled = false;
     if (res && res.ok) {
-      setStatus("設定已儲存！回到 Steam 商店頁即可使用。", "ok");
+      setStatus(t("statusDirectSaved"), "ok");
     } else {
-      setStatus((res && res.message) || "儲存失敗。", "err");
+      setStatus((res && res.message) || t("statusSaveFailed"), "err");
     }
   });
 
   testDirectBtn.addEventListener("click", async () => {
     const key = apiKeyInput.value.trim();
     if (!key) {
-      setStatus("請先輸入 API Key 再測試。", "err");
+      setStatus(t("statusEnterKeyFirst"), "err");
       return;
     }
     testDirectBtn.disabled = true;
-    setStatus("正在測試 ITAD API 連線…", "info");
+    setStatus(t("statusTestingDirect"), "info");
     const res = await sendMessage({
       type: "TEST_CONNECTION",
       payload: { connectionMode: "direct", apiKey: key }
@@ -207,9 +281,9 @@
           countryOverride: countrySelect.value
         }
       });
-      setStatus(res.message || "連線成功並已自動儲存！", "ok");
+      setStatus(res.message || t("statusTestSuccessSaved"), "ok");
     } else {
-      setStatus((res && res.message) || "連線測試失敗。", "err");
+      setStatus((res && res.message) || t("statusTestFailed"), "err");
     }
   });
 
@@ -219,7 +293,18 @@
       payload: { countryOverride: countrySelect.value }
     });
     if (res && res.ok) {
-      setStatus(`地區偏好已更新為 ${res.countryOverride}。`, "ok");
+      setStatus(t("statusCountryUpdated", { country: res.countryOverride }), "ok");
+    }
+  });
+
+  languageSelect.addEventListener("change", async () => {
+    const res = await sendMessage({
+      type: "SAVE_SETTINGS",
+      payload: { languageOverride: languageSelect.value }
+    });
+    if (res && res.ok) {
+      applyTranslations(res.locale || res.languageOverride || "auto");
+      setStatus(t("statusLangUpdated"), "ok");
     }
   });
 
@@ -228,9 +313,9 @@
     const res = await sendMessage({ type: "CLEAR_CACHE" });
     clearCacheBtn.disabled = false;
     if (res && res.ok) {
-      setStatus("已清除價格快取。", "ok");
+      setStatus(t("statusCacheCleared"), "ok");
     } else {
-      setStatus("清除快取失敗。", "err");
+      setStatus(t("statusCacheClearFailed"), "err");
     }
   });
 

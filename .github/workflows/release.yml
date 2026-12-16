@@ -27,7 +27,7 @@ jobs:
           node-version: "22"
 
       - name: Run unit tests
-        run: node --test tests/price-utils.test.js tests/worker.test.js
+        run: node --test tests/price-utils.test.js tests/worker.test.js tests/i18n.test.js
 
       - name: Package extension zip
         env:

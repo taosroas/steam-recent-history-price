@@ -1,19 +1,33 @@
-/* global chrome, SteamPricePeekUtils */
+/* global chrome, SteamPricePeekUtils, SteamPricePeekI18n */
 (function () {
   "use strict";
 
   const Utils = globalThis.SteamPricePeekUtils;
-  if (!Utils) return;
+  const I18n = globalThis.SteamPricePeekI18n;
+  if (!Utils || !I18n) return;
 
   const TRIGGER_ATTR = "data-spp-bound";
   const POPOVER_ID = "spp-popover";
   const DEPLOY_GUIDE_URL =
     "https://github.com/taosroas/steam-recent-history-price#%E4%B8%80%E9%8D%B5%E9%83%A8%E7%BD%B2%E8%87%AA%E5%B7%B1%E7%9A%84-cloudflare-worker";
 
+  let currentLocale = I18n.resolveLocale("auto");
   let activeTrigger = null;
   let activeMeta = null;
+  let activeData = null;
   let popoverEl = null;
   let requestCounter = 0;
+
+  function t(key, params) {
+    return I18n.t(currentLocale, key, params);
+  }
+
+  function formatDisplayDate(dateLabel) {
+    if (!dateLabel || dateLabel === "未知日期") {
+      return t("unknownDate");
+    }
+    return dateLabel;
+  }
 
   function sendMessage(message) {
     return new Promise((resolve) => {
@@ -23,20 +37,44 @@
             resolve({
               ok: false,
               code: "RUNTIME_ERROR",
-              message: chrome.runtime.lastError.message || "擴充功能通訊失敗，請重新整理頁面。"
+              message: chrome.runtime.lastError.message || t("errCommFailed")
             });
             return;
           }
-          resolve(resp || { ok: false, code: "EMPTY_RESPONSE", message: "未收到回應。" });
+          resolve(resp || { ok: false, code: "EMPTY_RESPONSE", message: t("errNoResponse") });
         });
       } catch (err) {
         resolve({
           ok: false,
           code: "RUNTIME_ERROR",
-          message: err && err.message ? err.message : "擴充功能通訊異常。"
+          message: err && err.message ? err.message : t("errCommFailed")
         });
       }
     });
+  }
+
+  async function syncLocaleFromSettings() {
+    const res = await sendMessage({ type: "GET_SETTINGS" });
+    if (res && res.ok && res.locale) {
+      updateLocale(res.locale);
+    }
+  }
+
+  function updateLocale(nextLocale) {
+    const resolved = I18n.resolveLocale(nextLocale);
+    if (resolved === currentLocale) return;
+    currentLocale = resolved;
+
+    const boundTriggers = document.querySelectorAll(`[${TRIGGER_ATTR}="1"]`);
+    for (const el of boundTriggers) {
+      el.title = t("triggerTooltip");
+    }
+    if (popoverEl) {
+      popoverEl.setAttribute("aria-label", t("dialogLabel"));
+      if (!popoverEl.hidden && activeMeta && activeData) {
+        renderData(activeMeta, activeData);
+      }
+    }
   }
 
   function isFreePriceBox(el) {
@@ -45,7 +83,7 @@
     if (dataPrice === "0") {
       return true;
     }
-    if ((/免費|free/i.test(text)) && !/[1-9]/.test(text)) {
+    if ((/免費|免费|free/i.test(text)) && !/[1-9]/.test(text)) {
       return true;
     }
     return false;
@@ -101,7 +139,7 @@
       const h1 = block.querySelector("h1");
       if (h1) {
         editionTitle = (h1.textContent || "")
-          .replace(/^(購買|Buy)\s+/i, "")
+          .replace(/^(購買|购买|Buy)\s+/i, "")
           .trim();
       }
       const bundleInput = block.querySelector('input[name="bundleid"]');
@@ -155,7 +193,7 @@
     popoverEl.id = POPOVER_ID;
     popoverEl.className = "spp-popover";
     popoverEl.setAttribute("role", "dialog");
-    popoverEl.setAttribute("aria-label", "Steam 價格歷史");
+    popoverEl.setAttribute("aria-label", t("dialogLabel"));
     popoverEl.hidden = true;
     popoverEl.addEventListener("click", (e) => {
       e.stopPropagation();
@@ -197,6 +235,7 @@
     }
     activeTrigger = null;
     activeMeta = null;
+    activeData = null;
   }
 
   function buildHeader(titleText, currencyBadgeText, onRefresh) {
@@ -211,8 +250,8 @@
     if (typeof onRefresh === "function") {
       const refreshBtn = createEl("button", "spp-icon-btn", "↻");
       refreshBtn.type = "button";
-      refreshBtn.title = "強制重新整理價格資料";
-      refreshBtn.setAttribute("aria-label", "強制重新整理價格資料");
+      refreshBtn.title = t("refreshTitle");
+      refreshBtn.setAttribute("aria-label", t("refreshTitle"));
       refreshBtn.addEventListener("click", onRefresh);
       header.appendChild(refreshBtn);
     }
@@ -220,20 +259,22 @@
   }
 
   function renderLoading(meta) {
+    activeData = null;
     const pop = ensurePopover();
     pop.textContent = "";
-    pop.appendChild(buildHeader("Steam 價格紀錄", meta.detectedCurrency));
+    pop.appendChild(buildHeader(t("headerTitle"), meta.detectedCurrency));
     const body = createEl("div", "spp-state-box");
     body.appendChild(createEl("div", "spp-spinner"));
-    body.appendChild(createEl("div", "spp-state-text", "正在查詢 Steam 史低與特價紀錄…"));
+    body.appendChild(createEl("div", "spp-state-text", t("loadingText")));
     pop.appendChild(body);
     positionPopover();
   }
 
   function renderSetup(meta, errorMsg, initialTab) {
+    activeData = null;
     const pop = ensurePopover();
     pop.textContent = "";
-    pop.appendChild(buildHeader("首次使用設定", "選擇連線方式"));
+    pop.appendChild(buildHeader(t("setupHeaderTitle"), t("setupHeaderBadge")));
 
     const wrap = createEl("div", "spp-setup");
     if (errorMsg) {
@@ -243,9 +284,9 @@
     let currentTab = initialTab === "direct" ? "direct" : "proxy";
 
     const tabs = createEl("div", "spp-tabs");
-    const proxyTabBtn = createEl("button", "spp-tab", "Worker 代理（推薦分享用）");
+    const proxyTabBtn = createEl("button", "spp-tab", t("tabProxy"));
     proxyTabBtn.type = "button";
-    const directTabBtn = createEl("button", "spp-tab", "自備 ITAD API Key");
+    const directTabBtn = createEl("button", "spp-tab", t("tabDirect"));
     directTabBtn.type = "button";
     tabs.appendChild(proxyTabBtn);
     tabs.appendChild(directTabBtn);
@@ -263,15 +304,9 @@
       const statusEl = createEl("div", "spp-inline-status");
 
       if (currentTab === "proxy") {
-        panel.appendChild(
-          createEl(
-            "p",
-            "spp-setup-desc",
-            "填入你或朋友一鍵部署的 Cloudflare Worker 代理網址，之後使用免再填寫 API Key："
-          )
-        );
+        panel.appendChild(createEl("p", "spp-setup-desc", t("proxySetupDesc")));
         const linkRow = createEl("div", "spp-setup-links");
-        const deployLink = createEl("a", "spp-link", "前往 GitHub 一鍵部署 Worker 指南 ↗");
+        const deployLink = createEl("a", "spp-link", t("proxyDeployLink"));
         deployLink.href = DEPLOY_GUIDE_URL;
         deployLink.target = "_blank";
         deployLink.rel = "noopener noreferrer";
@@ -282,29 +317,29 @@
         const urlInput = document.createElement("input");
         urlInput.type = "url";
         urlInput.className = "spp-input";
-        urlInput.placeholder = "https://xxx.workers.dev";
+        urlInput.placeholder = t("proxyPlaceholder");
         urlInput.autocomplete = "off";
 
-        const saveBtn = createEl("button", "spp-btn-primary", "儲存並查詢");
+        const saveBtn = createEl("button", "spp-btn-primary", t("saveAndQuery"));
         saveBtn.type = "button";
 
         async function submitProxy() {
           const normalized = Utils.normalizeProxyUrl(urlInput.value);
           if (!normalized) {
-            statusEl.textContent = "請輸入有效的 https:// Worker 網址。";
+            statusEl.textContent = t("invalidProxyUrl");
             statusEl.className = "spp-inline-status spp-text-error";
             return;
           }
           saveBtn.disabled = true;
-          saveBtn.textContent = "儲存中…";
+          saveBtn.textContent = t("saving");
           const saved = await sendMessage({
             type: "SAVE_SETTINGS",
             payload: { connectionMode: "proxy", proxyUrl: normalized }
           });
           if (!saved || !saved.ok) {
             saveBtn.disabled = false;
-            saveBtn.textContent = "儲存並查詢";
-            statusEl.textContent = (saved && saved.message) || "儲存失敗。";
+            saveBtn.textContent = t("saveAndQuery");
+            statusEl.textContent = (saved && saved.message) || t("saveFailed");
             statusEl.className = "spp-inline-status spp-text-error";
             return;
           }
@@ -326,15 +361,9 @@
         panel.appendChild(row);
         panel.appendChild(statusEl);
       } else {
-        panel.appendChild(
-          createEl(
-            "p",
-            "spp-setup-desc",
-            "若不想架設 Worker，也可直接貼上個人的免費 IsThereAnyDeal API Key："
-          )
-        );
+        panel.appendChild(createEl("p", "spp-setup-desc", t("directSetupDesc")));
         const linkRow = createEl("div", "spp-setup-links");
-        const link = createEl("a", "spp-link", "前往 IsThereAnyDeal 申請免費 API Key ↗");
+        const link = createEl("a", "spp-link", t("directKeyLink"));
         link.href = "https://isthereanydeal.com/apps/my/";
         link.target = "_blank";
         link.rel = "noopener noreferrer";
@@ -345,29 +374,29 @@
         const keyInput = document.createElement("input");
         keyInput.type = "password";
         keyInput.className = "spp-input";
-        keyInput.placeholder = "貼上 ITAD API Key…";
+        keyInput.placeholder = t("directPlaceholder");
         keyInput.autocomplete = "off";
 
-        const saveBtn = createEl("button", "spp-btn-primary", "儲存並查詢");
+        const saveBtn = createEl("button", "spp-btn-primary", t("saveAndQuery"));
         saveBtn.type = "button";
 
         async function submitKey() {
           const key = keyInput.value.trim();
           if (!key) {
-            statusEl.textContent = "請先輸入 API Key。";
+            statusEl.textContent = t("emptyApiKey");
             statusEl.className = "spp-inline-status spp-text-error";
             return;
           }
           saveBtn.disabled = true;
-          saveBtn.textContent = "儲存中…";
+          saveBtn.textContent = t("saving");
           const saved = await sendMessage({
             type: "SAVE_SETTINGS",
             payload: { connectionMode: "direct", apiKey: key }
           });
           if (!saved || !saved.ok) {
             saveBtn.disabled = false;
-            saveBtn.textContent = "儲存並查詢";
-            statusEl.textContent = (saved && saved.message) || "儲存失敗。";
+            saveBtn.textContent = t("saveAndQuery");
+            statusEl.textContent = (saved && saved.message) || t("saveFailed");
             statusEl.className = "spp-inline-status spp-text-error";
             return;
           }
@@ -406,15 +435,16 @@
   }
 
   function renderError(meta, res) {
+    activeData = null;
     const pop = ensurePopover();
     pop.textContent = "";
     pop.appendChild(
-      buildHeader("Steam 價格紀錄", meta.detectedCurrency, () => loadAndRender(meta, true))
+      buildHeader(t("headerTitle"), meta.detectedCurrency, () => loadAndRender(meta, true))
     );
     const box = createEl("div", "spp-state-box");
-    box.appendChild(createEl("div", "spp-alert-error", res.message || "查詢價格紀錄失敗。"));
+    box.appendChild(createEl("div", "spp-alert-error", res.message || t("fetchErrorFallback")));
 
-    const retryBtn = createEl("button", "spp-btn-secondary", "重試查詢");
+    const retryBtn = createEl("button", "spp-btn-secondary", t("retryBtn"));
     retryBtn.type = "button";
     retryBtn.addEventListener("click", () => loadAndRender(meta, true));
     box.appendChild(retryBtn);
@@ -427,7 +457,7 @@
 
   function buildFooter(meta, data) {
     const footer = createEl("div", "spp-footer");
-    footer.appendChild(createEl("span", "spp-source", "資料來源：IsThereAnyDeal (Steam)"));
+    footer.appendChild(createEl("span", "spp-source", t("sourceFooter")));
 
     const links = createEl("div", "spp-footer-links");
     const steamDbUrl =
@@ -453,30 +483,25 @@
   }
 
   function renderData(meta, data) {
+    activeData = data;
     const pop = ensurePopover();
     pop.textContent = "";
 
     const currencyBadge =
       data.fallbackFromCountry && data.resolvedCurrency !== data.detectedCurrency
-        ? `頁面 ${data.detectedCurrency} → 顯示 ${data.resolvedCurrency}`
+        ? t("currencyFallbackBadge", { from: data.detectedCurrency, to: data.resolvedCurrency })
         : data.resolvedCurrency || meta.detectedCurrency;
 
     pop.appendChild(
-      buildHeader("Steam 價格紀錄", currencyBadge, () => loadAndRender(meta, true))
+      buildHeader(t("headerTitle"), currencyBadge, () => loadAndRender(meta, true))
     );
 
     if (data.matchedType === "base_fallback") {
-      pop.appendChild(
-        createEl(
-          "div",
-          "spp-note",
-          "此項目為組合包，以下顯示遊戲本體之 Steam 價格紀錄。"
-        )
-      );
+      pop.appendChild(createEl("div", "spp-note", t("bundleFallbackNote")));
     }
 
     const lowSection = createEl("div", "spp-section");
-    lowSection.appendChild(createEl("div", "spp-section-label", "歷史新低"));
+    lowSection.appendChild(createEl("div", "spp-section-label", t("historicalLowLabel")));
 
     if (data.historicalLow) {
       const low = data.historicalLow;
@@ -492,7 +517,9 @@
       lowCard.appendChild(topRow);
 
       const subRow = createEl("div", "spp-low-meta");
-      subRow.appendChild(createEl("span", "spp-date", `達成日：${low.dateLabel}`));
+      subRow.appendChild(
+        createEl("span", "spp-date", t("reachedDate", { date: formatDisplayDate(low.dateLabel) }))
+      );
 
       const sameCurrency =
         meta.currentPriceAmount !== null &&
@@ -500,17 +527,17 @@
         meta.detectedCurrency &&
         low.currency.toUpperCase() === meta.detectedCurrency.toUpperCase();
       if (sameCurrency && meta.currentPriceAmount <= low.price + 0.01) {
-        subRow.appendChild(createEl("span", "spp-tag-match", "✨ 目前即史低"));
+        subRow.appendChild(createEl("span", "spp-tag-match", t("allTimeLowNow")));
       }
       lowCard.appendChild(subRow);
       lowSection.appendChild(lowCard);
     } else {
-      lowSection.appendChild(createEl("div", "spp-empty", "查無 Steam 歷史低價資料"));
+      lowSection.appendChild(createEl("div", "spp-empty", t("noHistoricalLow")));
     }
     pop.appendChild(lowSection);
 
     const salesSection = createEl("div", "spp-section");
-    salesSection.appendChild(createEl("div", "spp-section-label", "最近 3 次特價"));
+    salesSection.appendChild(createEl("div", "spp-section-label", t("recentSalesLabel")));
 
     const sales = Array.isArray(data.recentSales) ? data.recentSales : [];
     if (sales.length > 0) {
@@ -519,9 +546,9 @@
         const li = createEl("li", "spp-sale-row");
 
         const left = createEl("div", "spp-sale-left");
-        left.appendChild(createEl("span", "spp-sale-date", sale.dateLabel));
+        left.appendChild(createEl("span", "spp-sale-date", formatDisplayDate(sale.dateLabel)));
         if (sale.isCurrent) {
-          left.appendChild(createEl("span", "spp-tag-current", "目前"));
+          left.appendChild(createEl("span", "spp-tag-current", t("activeNowTag")));
         }
         li.appendChild(left);
 
@@ -537,7 +564,7 @@
       }
       salesSection.appendChild(list);
     } else {
-      salesSection.appendChild(createEl("div", "spp-empty", "近期尚無 Steam 特價紀錄"));
+      salesSection.appendChild(createEl("div", "spp-empty", t("noRecentSales")));
     }
     pop.appendChild(salesSection);
 
@@ -616,7 +643,7 @@
     el.setAttribute("role", "button");
     el.setAttribute("tabindex", "0");
     el.setAttribute("aria-expanded", "false");
-    el.title = "點擊查看 Steam 歷史新低與最近三次特價";
+    el.title = t("triggerTooltip");
 
     const caret = createEl("span", "spp-caret", "▾");
     caret.setAttribute("aria-hidden", "true");
@@ -661,10 +688,19 @@
         positionPopover();
       }
     });
+
+    if (chrome.storage && chrome.storage.onChanged) {
+      chrome.storage.onChanged.addListener((changes, areaName) => {
+        if (areaName === "sync" && changes.languageOverride) {
+          updateLocale(changes.languageOverride.newValue || "auto");
+        }
+      });
+    }
   }
 
   function init() {
     if (!Utils.extractSteamAppId(window.location.href)) return;
+    syncLocaleFromSettings();
     scanAndBind();
     initGlobalListeners();
 

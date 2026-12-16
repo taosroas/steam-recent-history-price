@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "Steam Recent History Price"
+  },
+  "extShortName": {
+    "message": "Steam History"
+  },
+  "extDescription": {
+    "message": "Click the black price box on Steam store pages to view the historical low and last 3 sale prices."
+  },
+  "actionTitle": {
+    "message": "Steam Recent History Price Settings"
+  }
+}
