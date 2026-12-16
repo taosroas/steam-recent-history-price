@@ -10,7 +10,7 @@ importScripts("./price-utils.js");
    * 下載插件的使用者即可「零設定」直接點擊價錢查詢！
    * 留空時，使用者可自行一鍵部署 Worker 或於設定頁填入自備 ITAD API Key。
    */
-  const DEFAULT_PROXY_URL = "";
+  const DEFAULT_PROXY_URL = "https://steam-recent-history-price-proxy.tobias8964.workers.dev";
 
   const ITAD_BASE = "https://api.isthereanydeal.com";
   const CACHE_KEY = "priceCache";
